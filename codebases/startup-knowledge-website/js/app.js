@@ -5,6 +5,8 @@ window.SK = window.SK || {};
 window.SK.app = (function() {
   let currentView = 'home';
   let currentPath = null;
+  // Bumped on every view change so slow fetches can tell they are stale
+  let navToken = 0;
   let loadingContentCache = {};
 
   // Initialize app on DOM ready
@@ -248,12 +250,16 @@ window.SK.app = (function() {
     }
 
     currentView = viewName;
+    navToken++;
     window.scrollTo(0, 0);
   }
 
   // Load and display article
   async function loadArticle(filePath) {
     showView('reader');
+    currentPath = filePath;
+    const token = navToken;
+    const isCurrent = () => token === navToken;
 
     // Update breadcrumb
     const parts = filePath.split('/');
@@ -286,6 +292,12 @@ window.SK.app = (function() {
         throw new Error('No content returned');
       }
 
+      // Index content for search, even if the reader has moved on
+      SK.search.indexContent(filePath, item?.title || slug, markdown);
+
+      // Another article or view was opened while this one loaded
+      if (!isCurrent()) return;
+
       // Render markdown
       const { html, toc, headings } = SK.renderer.render(markdown);
 
@@ -305,13 +317,11 @@ window.SK.app = (function() {
         SK.renderer.setupTOCObserver();
       }, 100);
 
-      // Index content for search
-      SK.search.indexContent(filePath, item?.title || slug, markdown);
-
       // Update article navigation
       updateArticleNavigation(filePath);
     } catch (error) {
       console.error('Failed to load article:', error);
+      if (!isCurrent()) return;
       if (articleBody) {
         articleBody.innerHTML = `<div class="text-center py-12">
           <p class="text-red-600 dark:text-red-400 font-semibold mb-4">Failed to load article</p>
@@ -322,8 +332,6 @@ window.SK.app = (function() {
         </div>`;
       }
     }
-
-    currentPath = filePath;
   }
 
   // Update prev/next article navigation
@@ -355,6 +363,8 @@ window.SK.app = (function() {
   // Show quick reference
   async function showQuickReference() {
     showView('quickref');
+    const token = navToken;
+    const isCurrent = () => token === navToken;
 
     const container = document.getElementById('quickref-content');
     if (!container) return;
@@ -364,6 +374,7 @@ window.SK.app = (function() {
     try {
       const markdown = await SK.github.fetchFile('resources/quick-reference.md');
       if (!markdown) throw new Error('No content');
+      if (!isCurrent()) return;
       const { html } = SK.renderer.render(markdown);
       container.innerHTML = html;
       setTimeout(() => {
@@ -371,6 +382,7 @@ window.SK.app = (function() {
       }, 100);
     } catch (error) {
       console.error('Failed to load quick reference:', error);
+      if (!isCurrent()) return;
       container.innerHTML = `<div class="text-center py-12">
         <p class="text-red-600 dark:text-red-400 font-semibold mb-4">Failed to load quick reference</p>
         <a href="https://github.com/farooqashar/startups/blob/main/resources/quick-reference.md" target="_blank" class="text-primary-600 dark:text-primary-400 hover:underline">
