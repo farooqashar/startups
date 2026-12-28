@@ -200,7 +200,7 @@ Complete guide to what's in this knowledge repository and how to navigate it.
 
 **...decide on business model**
 - Read: [Business Models & Operations](business-models-operations.md#business-models)
-- Study: [Unit Economics](business-models-operations.md#unit-economics)
+- Study: [Unit Economics](business-models-operations.md#gross-margin-and-unit-economics)
 - Reference: [Quick Definitions](../resources/quick-reference.md#quick-definitions)
 
 **...scale the business**
